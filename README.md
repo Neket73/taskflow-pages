@@ -1,188 +1,91 @@
-# To-do list (Supabase)
+# Taskflow
 
-A small browser app for managing personal tasks. It uses **email and password authentication** and stores todos in **Supabase** (Postgres) with **Row Level Security** so each user only sees their own rows.
+[Открыть сайт](https://neket73.github.io/taskflow-pages/) · [Сборки и публикации](https://github.com/Neket73/taskflow-pages/actions/workflows/pages.yml) · [Исходная версия](https://github.com/Neket73/taskflow-pages/tree/before)
 
-## Features
+![Статус автоматической проверки и публикации](https://github.com/Neket73/taskflow-pages/actions/workflows/pages.yml/badge.svg)
 
-- Sign up, sign in, and sign out
-- Create, read, update, and delete todos (add, complete via checkbox, inline edit, delete, clear all completed)
-- Data persisted in your Supabase project; session handled in the browser by the Supabase client
+Учебный планировщик задач на JavaScript с PostgreSQL. Создайте аккаунт, введите задачу, выберите приоритет и нажмите «Добавить». Отметка слева меняет статус, карандаш открывает редактирование. Фильтры и сортировка работают без перезагрузки. Прогресс рассчитывается по всему списку.
 
-## Tech stack
+Для демонстрации подтверждение почты отключено. Используйте отдельный пароль и учебные данные. Для работы с реальными пользователями настройте [собственный SMTP](https://supabase.com/docs/guides/auth/auth-smtp) и включите проверку адреса в Supabase Auth.
 
-- HTML, CSS, and JavaScript (ES modules)
-- [Supabase](https://supabase.com/) for Auth and database
-- [`@supabase/supabase-js`](https://github.com/supabase/supabase-js) loaded from an ESM CDN (`esm.sh`)
+![Интерфейс с приоритетами и прогрессом](docs/after.png)
 
-## Prerequisites
+## Где работает приложение
 
-- A [Supabase](https://supabase.com/) account and a new or existing project
-- **Python 3** (or any static file server) to serve the files over HTTP locally  
-  Node.js is not required to run the app.
+GitHub хранит код и историю изменений. GitHub Actions проверяет проект и собирает статические файлы. GitHub Pages отправляет эти файлы браузеру. Серверная часть размещена в Supabase. Auth проверяет почту и пароль, PostgREST принимает запросы к таблице задач, а PostgreSQL применяет правила доступа RLS. Браузер передаёт токен сессии по HTTPS.
 
-## Setup
+![Архитектура сервисов](docs/architecture.svg)
 
-1. **Clone or download** this repository and open the project folder (the one that contains `index.html`).
+| Файл или каталог | Назначение |
+| --- | --- |
+| [index.html](index.html), [styles.css](styles.css), [app.js](app.js) | Экраны, события, работа с сессией и API |
+| [src/tasks.js](src/tasks.js) | Отбор, сортировка, проверка текста и расчёт прогресса |
+| [src/config.js](src/config.js) | Проверка URL и типа публичного ключа для сборки |
+| [supabase/schema.sql](supabase/schema.sql) | Таблица, ключи, индекс, политики и триггер |
+| [tests](tests) | Модульные, браузерные и интеграционные тесты |
+| [scripts](scripts) | Временный тестовый сервер и проверка настроек |
+| [.github/workflows/pages.yml](.github/workflows/pages.yml) | Автоматическая проверка, сборка и выпуск |
 
-2. **Configure Supabase credentials**
-   - Copy `config.example.js` to `config.js`.
-   - In the Supabase dashboard, open **Project Settings → API**.
-   - Set `SUPABASE_URL` to your **Project URL** and `SUPABASE_ANON_KEY` to the **anon public** key (not the `service_role` key).
+## Как показать CI/CD
 
-3. **Create the database objects**
-   - In Supabase, open **SQL Editor**, paste the contents of `supabase/schema.sql`, and run it once.
-   - This creates the `todos` table, indexes, RLS policies, and an `updated_at` trigger.
+1. Измените заголовок «Мои задачи» в `index.html`. Сохраните файл и отправьте изменение в основную ветку.
 
-4. **Auth**
-   - Under **Authentication → Providers**, ensure **Email** is enabled (default on many projects).
-   - If **email confirmation** is required for your project, complete the confirmation link in your inbox before signing in.
+   ```bash
+   git add index.html
+   git commit -m "Обновить заголовок списка задач"
+   git push origin main
+   ```
 
-## Run locally
+2. Откройте [Actions](https://github.com/Neket73/taskflow-pages/actions) и выберите запуск по сообщению коммита. Локальный commit сам по себе ничего не отправляет на GitHub.
+3. В задании **Tests and build** видны установка зависимостей, ESLint, 9 модульных тестов, сборка тестовой версии и 6 сценариев Playwright и API. Тесты запускают временные PostgreSQL, Supabase Auth и PostgREST. Они не записывают данные в рабочую базу.
+4. После успешной проверки основной ветки Vite повторно собирает сайт с публичными параметрами Supabase. **Deploy to GitHub Pages** публикует каталог `dist` и сравнивает [revision.txt](https://neket73.github.io/taskflow-pages/revision.txt) с SHA коммита. При сбое тестов предыдущая публикация остаётся доступной.
+5. Для запуска без нового коммита откройте [Taskflow CI and Pages](https://github.com/Neket73/taskflow-pages/actions/workflows/pages.yml), выберите **Run workflow**, ветку **main** и подтвердите запуск. В pull request выполняется только проверка, без публикации.
 
-From the project directory:
+Примеры из истории проекта — [сбой из-за пропущенного модуля](https://github.com/Neket73/taskflow-pages/actions/runs/51279236634), [успешная повторная сборка](https://github.com/Neket73/taskflow-pages/actions/runs/51279258814) и [публикация изменённой версии](https://github.com/Neket73/taskflow-pages/actions/runs/51280822517).
+
+## Локальный запуск
+
+Для клиентской части используется Node.js 24 и npm. В рабочей копии с заполненным `.env.local` достаточно выполнить `npm ci` и `npm run dev`. После клонирования скопируйте `.env.example` в `.env.local` и укажите URL и **publishable key** своего проекта Supabase.
+
+Для полностью изолированной демонстрации на Linux x86-64 с PostgreSQL и его утилитами, curl, tar, xz, openssl и Node.js 24 можно обойтись без облачной базы.
 
 ```bash
-python3 -m http.server 8080
+npm ci
+bash scripts/ci.sh serve
 ```
 
-Then open [http://localhost:8080](http://localhost:8080) in your browser.
+Откройте http://127.0.0.1:4173/ и создайте учебный аккаунт. После остановки процесса временная база удаляется. Не запускайте скрипт от root.
 
-Use **http://** (or **https://** if you use another server with TLS). Opening `index.html` via **file://** may break ES module loading.
+## Проверки
 
-## Project layout
-
-| Path | Purpose |
-| ------ | --------- |
-| `index.html` | Page structure and script entry |
-| `styles.css` | Layout and styling |
-| `app.js` | Supabase client, auth, and todo UI |
-| `config.example.js` | Example exports for URL and anon key |
-| `config.js` | Your real keys (create locally; listed in `.gitignore`) |
-| `supabase/schema.sql` | Table, RLS, and trigger (run in Supabase SQL Editor) |
-| `.gitignore` | Keeps local secrets out of version control |
-| `LICENSE` | License terms (MIT) |
-
-## Documentation diagrams
-
-These diagrams explain how the app is structured and how data flows from the browser to Supabase.
-
-### 1) Solution architecture
-
-```mermaid
-flowchart LR
-    U[User in Browser] --> UI[index.html + styles.css + app.js]
-    UI --> C[Supabase JS Client]
-    C --> A[Supabase Auth]
-    C --> D[(Supabase Postgres: todos table)]
-    D --> RLS[Row Level Security Policies]
-    CFG[config.js<br/>URL + anon key] --> UI
-    SQL[supabase/schema.sql] --> D
+```bash
+npm run lint
+npm test
+npx playwright install --with-deps chromium --only-shell
+npm run ci
 ```
 
-- The app is frontend-only (no custom backend server).
-- The browser uses the Supabase client directly for auth and database CRUD.
-- RLS policies in Postgres enforce per-user data isolation.
+Последняя команда рассчитана на Linux x86-64. Она использует порты 4173 и 55321–55324 на loopback и проверяет контрольные суммы загруженных компонентов. Если Chromium установлен в системе, можно использовать `CHROMIUM_PATH=/usr/bin/chromium npm run ci` вместо скачивания браузера.
 
-### 2) Runtime flow (auth + todos)
+## Настройка собственной копии
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant User
-    participant Browser as Browser App (app.js)
-    participant Auth as Supabase Auth
-    participant DB as Postgres (todos + RLS)
+1. Создайте отдельный проект Supabase и один раз запустите [схему](supabase/schema.sql) в SQL Editor на пустой схеме public. Рабочая база этого репозитория уже подготовлена. Повторно выполнять SQL на ней не нужно.
+2. В Auth укажите Site URL с полным путём к GitHub Pages, включая имя репозитория и завершающий слеш. Включите вход по электронной почте и паролю.
+3. В GitHub → Settings → Secrets and variables → Actions → Variables добавьте `VITE_SUPABASE_URL` и `VITE_SUPABASE_PUBLISHABLE_KEY` вида `sb_publishable_…`. Эти параметры становятся доступны браузеру. Никогда не передавайте пароль PostgreSQL, ключ service_role или sb_secret_… клиентскому коду.
+4. В Settings → Pages выберите GitHub Actions. Запустите workflow в основной ветке. Изменения SQL рабочей базы применяются отдельно от публикации сайта.
 
-    User->>Browser: Open app
-    Browser->>Auth: getSession()
-    alt Session exists
-        Browser->>DB: SELECT todos ORDER BY created_at
-        DB-->>Browser: Only rows where auth.uid() = user_id
-        Browser-->>User: Show todo list
-    else No session
-        Browser-->>User: Show sign-in/sign-up form
-    end
+## Карта сайта
 
-    User->>Browser: Sign in / Sign up
-    Browser->>Auth: signInWithPassword / signUp
-    Auth-->>Browser: Session / auth response
-    Browser->>DB: CRUD todos
-    DB-->>Browser: RLS-filtered result
-    Browser-->>User: Updated UI
-```
+![Экраны и действия пользователя](docs/sitemap.svg)
 
-- On load, the app checks for a session.
-- If authenticated, it loads todos; otherwise, it shows auth UI.
-- Every todo read and write still goes through RLS checks.
+## База данных
 
-### 3) Frontend module map
+![ER-диаграмма PostgreSQL](docs/er.svg)
 
-```mermaid
-flowchart TD
-    IDX[index.html] --> APP[app.js]
-    IDX --> CSS[styles.css]
-    APP --> AUTHUI[Auth section UI]
-    APP --> TODOUI[Todo list UI]
-    APP --> CFG[config.js]
-    APP --> SB[Supabase client]
-    SB --> AUTH["auth.* APIs"]
-    SB --> TODOS["from('todos') CRUD"]
-```
+У одного пользователя от нуля до многих задач. У каждой задачи ровно один владелец. PostgreSQL проверяет `auth.uid() = user_id`. Разрешено изменять только текст, приоритет и признак выполнения. Удаление пользователя каскадно удаляет его задачи.
 
-- `index.html` provides the DOM structure.
-- `app.js` handles auth state, UI events, and Supabase operations.
-- `config.js` injects project URL and anon key into the app.
+## Исходный проект
 
-### 4) Data model and security
+За основу взят [CosmicDinosaur/to-do-list-app-supabase](https://github.com/CosmicDinosaur/to-do-list-app-supabase/tree/07892acd280b5e9c22cd014167da3f46dfbed844) под [лицензией MIT](LICENSE). Сохранены исходная история Git и уведомление об авторских правах. Добавлены русскоязычный интерфейс, приоритеты, фильтры, прогресс, сборка Vite, проверки доступа, автоматические тесты и выпуск через GitHub Actions.
 
-```mermaid
-erDiagram
-    AUTH_USERS ||--o{ TODOS : owns
-    AUTH_USERS {
-      uuid id PK
-      string email
-    }
-    TODOS {
-      uuid id PK
-      uuid user_id FK
-      text text
-      boolean completed
-      timestamptz created_at
-      timestamptz updated_at
-    }
-```
-
-- Each todo row belongs to one authenticated user.
-- Policy rule concept: allow access only when `auth.uid() = todos.user_id`.
-- This is why the anon key can be used in frontend safely when RLS is correct.
-
-### 5) Setup dependency flow
-
-```mermaid
-flowchart TD
-    A[Clone repo] --> B[Create config.js from config.example.js]
-    B --> C[Set SUPABASE_URL + SUPABASE_ANON_KEY]
-    A --> D[Run supabase/schema.sql in Supabase SQL Editor]
-    C --> E[Run local static server]
-    D --> E
-    E --> F[App works: auth + todos]
-```
-
-- Both config and schema setup are required before local run.
-- Missing either step leads to auth and database errors.
-
-## Security and publishing
-
-- Never commit the **`service_role`** key, database password, or other secrets. Only the **anon public** key belongs in the frontend; **RLS** policies restrict data access per user.
-- `config.js` is ignored by git. Do not commit ad-hoc copies of keys in other files either; see `.gitignore`.
-- If a secret was ever pushed to a public repository, **rotate** that key in the Supabase dashboard and remove it from git history if needed.
-
-## Troubleshooting
-
-- **Blank page or module / import errors in the console** — Serve the folder with a local HTTP server; do not rely on `file://`.
-- **Auth errors after sign up** — Confirm your email if the project requires it, or try signing in with the correct password.
-- **Todos do not load or requests fail** — Ensure you are signed in, `schema.sql` ran successfully, and `config.js` uses the correct project URL and anon key.
-
-## License
-
-This project is licensed under the **MIT License**. See the [`LICENSE`](LICENSE) file in the repository root for the full text.
+[Снимок до изменений](docs/before.png) · [Снимок после изменений](docs/after.png) · [Сравнить код](https://github.com/Neket73/taskflow-pages/compare/before...main)
