@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { createClient } from "@supabase/supabase-js";
+const {VITE_SUPABASE_URL: SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY: SUPABASE_ANON_KEY} = import.meta.env;
 
 /** @typedef {{ id: string; user_id: string; text: string; completed: boolean }} TodoRow */
 

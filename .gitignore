@@ -1,2 +1,10 @@
-# Local Supabase client config (do not publish)
 config.js
+node_modules/
+.env*
+!.env.example
+dist/
+playwright-report/
+test-results/
+.tools/
+*.log
+.DS_Store
