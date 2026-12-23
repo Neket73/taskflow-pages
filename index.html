@@ -1,84 +1,77 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>To-do list</title>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <div class="config-banner" id="config-banner" hidden>
-      <p>
-        Add your Supabase URL and anon key: copy
-        <code>config.example.js</code> to <code>config.js</code> and edit the
-        placeholders, or replace them in <code>config.js</code>.
-      </p>
-    </div>
-
-    <section class="auth" id="auth-section" hidden>
-      <h2 class="auth__title" id="auth-title">Sign in</h2>
-      <p class="auth__hint" id="auth-hint">
-        If your project requires email confirmation, check your inbox after
-        signing up before you can sign in.
-      </p>
-      <form class="auth__form" id="auth-form" autocomplete="on">
-        <label class="auth__label" for="auth-email">Email</label>
-        <input
-          class="auth__input"
-          id="auth-email"
-          name="email"
-          type="email"
-          required
-          autocomplete="email"
-        />
-        <label class="auth__label" for="auth-password">Password</label>
-        <input
-          class="auth__input"
-          id="auth-password"
-          name="password"
-          type="password"
-          required
-          minlength="6"
-          autocomplete="current-password"
-        />
-        <p class="auth__error" id="auth-error" role="alert" hidden></p>
-        <button class="auth__submit" type="submit" id="auth-submit">Sign in</button>
-      </form>
-      <p class="auth__switch">
-        <button class="auth__toggle" type="button" id="auth-toggle-mode">
-          Need an account? Sign up
-        </button>
-      </p>
-    </section>
-
-    <main class="app" id="app-section" hidden>
-      <header class="app__header">
-        <h1 class="app__title">To-do list</h1>
-        <div class="app__session">
-          <span class="app__email" id="user-email" aria-live="polite"></span>
-          <button class="app__sign-out" type="button" id="sign-out">Sign out</button>
-        </div>
-      </header>
-      <form class="add-form" id="add-form" autocomplete="off">
-        <label class="sr-only" for="task-input">New task</label>
-        <input
-          class="add-form__input"
-          id="task-input"
-          name="task"
-          type="text"
-          placeholder="What needs doing?"
-          maxlength="500"
-        />
-        <button class="add-form__submit" type="submit" id="add-submit">Add</button>
-      </form>
-      <p class="empty-state" id="empty-state" hidden>No tasks yet. Add one above.</p>
-      <ul class="task-list" id="task-list" aria-live="polite"></ul>
-      <div class="toolbar" id="toolbar" hidden>
-        <button class="toolbar__clear" type="button" id="clear-completed">
-          Clear completed
-        </button>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c37">
+  <meta name="description" content="Личный список задач с приоритетами и фильтрами">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Taskflow — Мои задачи</title>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <div class="brand"><img src="./mark.svg" alt="" width="34" height="34">Taskflow</div>
+      <div id="account" hidden>
+        <span id="avatar" aria-hidden="true"></span>
+        <span id="user-email"></span>
+        <button id="sign-out" class="quiet" title="Выйти из аккаунта"><i data-icon="LogOut"></i>Выйти</button>
       </div>
-    </main>
-    <script type="module" src="app.js"></script>
-  </body>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="loading" role="status">Загрузка…</p>
+    <section id="auth-section" hidden>
+      <div class="welcome">
+        <h1>Планы на день</h1>
+        <p>Соберите задачи в одном месте, расставьте приоритеты и отмечайте выполненное.</p>
+      </div>
+      <div class="login">
+        <h2 id="auth-title">Вход</h2>
+        <form id="auth-form">
+          <label for="auth-email">Электронная почта</label>
+          <input id="auth-email" type="email" placeholder="name@example.com" autocomplete="email" required>
+          <label for="auth-password">Пароль</label>
+          <input id="auth-password" type="password" minlength="6" placeholder="Минимум 6 символов" autocomplete="current-password" required>
+          <p id="auth-message" role="status" hidden></p>
+          <button type="submit" class="primary" id="auth-submit">Войти</button>
+        </form>
+        <button id="auth-toggle-mode" class="text-btn">Создать аккаунт</button>
+      </div>
+    </section>
+    <section id="app-section" hidden>
+      <div class="hero">
+        <h1>Мои задачи</h1>
+        <div class="metrics"><span id="progress-label"></span><strong id="percent"></strong></div>
+        <progress id="progress" max="100" value="0" aria-label="Выполнено"></progress>
+      </div>
+      <form id="add-form" class="entry">
+        <input id="task-input" aria-label="Новая задача" placeholder="Добавить новую задачу…" maxlength="500" required autocomplete="off">
+        <div class="priority-control"><i data-icon="Flag"></i>
+          <select id="priority" aria-label="Приоритет">
+            <option value="3">Высокий</option><option value="2" selected>Средний</option><option value="1">Низкий</option>
+          </select>
+        </div>
+        <button class="primary" type="submit" id="add-submit"><i data-icon="Plus"></i>Добавить</button>
+      </form>
+      <div class="list-head">
+        <nav id="filters" aria-label="Статус задач">
+          <button data-filter="all" aria-pressed="true">Все <span></span></button>
+          <button data-filter="open" aria-pressed="false">Активные <span></span></button>
+          <button data-filter="done" aria-pressed="false">Готовые <span></span></button>
+        </nav>
+        <button id="sort" class="quiet" aria-pressed="false"><i data-icon="ArrowDownWideNarrow"></i><span>По приоритету</span></button>
+      </div>
+      <p class="error" id="task-error" role="alert" hidden></p>
+      <ul id="task-list" aria-live="polite"></ul>
+      <p id="empty-state" hidden></p>
+      <div class="foot">
+        <span id="remaining"></span>
+        <button id="clear-completed" class="quiet"><i data-icon="Trash2"></i>Удалить готовые</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
 </html>

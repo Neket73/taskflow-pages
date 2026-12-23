@@ -4,11 +4,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: taskflow-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
+    name: Tests and build
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -17,10 +25,55 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Prepare PostgreSQL and Chromium
+        run: |
+          if ! command -v pg_config >/dev/null || ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql postgresql-contrib libpq-dev
+          fi
+          npx playwright install --with-deps chromium --only-shell
+      - name: Lint, unit tests, test build, browser and API tests
+        run: npm run ci
+      - name: Build production assets
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
-          TASKFLOW_TEST: '1'
-          VITE_SUPABASE_URL: http://127.0.0.1:55321
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_local_testing_only
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm run build
+          if grep -rqF 'sb_publishable_local_testing_only' dist; then exit 1; fi
+          echo "$GITHUB_SHA" > dist/revision.txt
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Verify the deployed revision
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in {1..18}; do
+            if [[ "$(curl -fsSL "${SITE%/}/revision.txt?ref=$GITHUB_SHA")" == "$GITHUB_SHA" ]]; then
+              curl -fsSL "${SITE%/}/?ref=$GITHUB_SHA" | grep -q 'Taskflow' && exit 0
+            fi
+            sleep 5
+          done
+          exit 1
