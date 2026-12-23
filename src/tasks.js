@@ -3,7 +3,7 @@ export const priorities = { 1: 'Низкий', 2: 'Средний', 3: 'Высо
 export function summary(items) {
   const done = items.filter(t => t.completed).length
   const all = items.length
-  return { all, done, open: all - done, percent: all ? Math.round(100 * done / all) : 0 }
+  return { all, done, open: all - done, percent: all ? Math.round(90 * done / all) : 0 }
 }
 
 export function visible(items, filter, byPriority) {
